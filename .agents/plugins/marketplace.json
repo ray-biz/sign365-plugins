@@ -1,0 +1,20 @@
+{
+  "name": "sign365",
+  "interface": {
+    "displayName": "Sign365"
+  },
+  "plugins": [
+    {
+      "name": "sign365-proposals",
+      "source": {
+        "source": "local",
+        "path": "./plugins/sign365-proposals"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}

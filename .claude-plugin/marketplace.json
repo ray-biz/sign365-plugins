@@ -1,0 +1,14 @@
+{
+  "name": "sign365",
+  "description": "Sign365 plugins for creating and managing proposals and fillable request forms.",
+  "owner": {
+    "name": "Sign365"
+  },
+  "plugins": [
+    {
+      "name": "sign365-proposals",
+      "source": "./plugins/sign365-proposals",
+      "description": "Create and manage Sign365 proposals and fillable request forms."
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+interface:
+  display_name: "Sign365 Propose"
+  short_description: "Create, sign, send, and track Sign365 proposals"
+  default_prompt: "Use $sign365-propose to create a Sign365 proposal for a prospective client."
+
+dependencies:
+  tools:
+    - type: "mcp"
+      value: "sign365-proposals"
+      description: "Authenticated Sign365 proposal and allowance operations"
+      transport: "streamable_http"
+      url: "https://mcp.sign365.com.au/mcp"

@@ -1,0 +1,12 @@
+interface:
+  display_name: "Sign365 Request Forms"
+  short_description: "Generate fillable PDF request forms, or use them in Sign365 proposals"
+  default_prompt: "Use $sign365-request-form to create a fillable request form."
+
+dependencies:
+  tools:
+    - type: "mcp"
+      value: "sign365-proposals"
+      description: "Authenticated Sign365 request form and proposal operations"
+      transport: "streamable_http"
+      url: "https://mcp.sign365.com.au/mcp"

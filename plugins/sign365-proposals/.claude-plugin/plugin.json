@@ -1,0 +1,11 @@
+{
+  "name": "sign365-proposals",
+  "version": "0.2.0",
+  "description": "Create and manage Sign365 proposals and fillable request forms from Claude.",
+  "author": {
+    "name": "Sign365"
+  },
+  "privacyPolicyUrl": "https://sign365.com.au/legal/mcp/privacy",
+  "termsOfServiceUrl": "https://sign365.com.au/legal/mcp/terms",
+  "icon": "./assets/icon.png"
+}
