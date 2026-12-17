@@ -136,15 +136,15 @@ Requires `proposals:sign`. Records an explicit user signing instruction given
 in the chat. Supply the exact proposal ID/name,
 recipient email, `document_sha256`, `authorization_id`, a distinct stable
 `idempotency_key`, `consent_accepted=true`,
-`consent_version="proposal-agent-signing-v1"`, and the relevant verbatim
-`user_statement` (1–1000 characters). The statement must have been given after
-the user was told the PDF will show **Signed through Agent** on their behalf;
-an instruction given before that disclosure is not recordable consent. It approves the pending one-document
+and `consent_version="proposal-agent-signing-v1"`. The user's instruction must
+have been given after they were told the PDF will show **Signed through
+Agent** on their behalf; an instruction given before that disclosure is not
+recordable consent. It approves the pending one-document
 authorization without signing or sending. Returns the authorization with
 `consentSource="agent_chat"`. Portal approvals have `consentSource="portal"`.
-The source describes how consent reached the Backend; chat statements are
-reported by the authenticated agent and are not independently verified chat
-transcripts. Never fabricate or substitute a user statement.
+The source describes how consent reached the Backend; chat consent is
+reported by the authenticated agent and is not independently verified. Never
+record consent the user did not give.
 
 ## Structured errors
 

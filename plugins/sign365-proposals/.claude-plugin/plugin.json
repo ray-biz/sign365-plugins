@@ -1,6 +1,6 @@
 {
   "name": "sign365-proposals",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Create and manage Sign365 proposals and fillable request forms from Claude.",
   "author": {
     "name": "Sign365"
