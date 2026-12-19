@@ -46,9 +46,15 @@ interface RequestFormV1 {
     blocks: Block[]
   }>
   signatures?: {
-    recipient?: { label?: string; includeName?: boolean; includeDate?: boolean }
-    sender?: { label?: string; includeName?: boolean; includeDate?: boolean }
+    recipient?: SignatureBlock
+    sender?: SignatureBlock
   }
+}
+type SignatureBlock = {
+  label?: string
+  includeName?: boolean
+  includeDate?: boolean
+  pageInitials?: { pages?: number[] }
 }
 type Align = 'left' | 'center' | 'right'
 ```
@@ -121,7 +127,7 @@ Every object is closed: unknown properties are rejected.
 - logo: PNG or JPEG, at most 100 KB, height 24-96 points, 16 to 4,000 pixels
   per side; JPEG must be RGB or greyscale
 - at most 150 fields in total, counting each table cell, each `checkboxes`
-  option, and each signature, name, and date field
+  option, and each signature, initials, name, and date field
 
 ## Names
 
@@ -136,11 +142,19 @@ Child fields are named `<table>.<row>.<column>` and
 The signature block is rendered at the end of the form. `recipient` and
 `sender` each add a signature box (`recipient_signature`,
 `sender_signature`) and, unless set to false, name and date fields. Signature,
-name, and date fields cannot be pre-filled.
+name, and date fields cannot be pre-filled. Set `pageInitials` on a signature
+block to add a required, separately fillable initials field in the footer of
+each selected page. For example, `"pageInitials": { "pages": [1, 3] }` adds
+initials to pages 1 and 3. Use `"pageInitials": {}` to include every rendered
+page, including pages with the signature block. Page numbers must be distinct
+and within the rendered PDF. The summary reports each such field with type
+`page-initials` and its rendered `page`.
 
 When the form is used in a proposal, `recipient` is required, and `sender` is
 present only when the proposal requires a sender signature, with
 `includeName` and `includeDate` set to false.
+The form renderer provides one invitee signature block. Use the Portal Form
+Designer when a fillable form needs fields for multiple invitees.
 
 ## Text
 

@@ -1,6 +1,6 @@
 ---
 name: sign365-request-form
-description: Generate a fillable PDF request form (AcroForm) from the user's description through the Sign365 MCP, revise it, or use it as the document of a new Sign365 proposal. Use for requests such as "make me a supplier onboarding form" or "create a fillable intake form"; exclude reading, filling in, or editing an existing PDF.
+description: Generate or revise a fillable Sign365 request form with optional signatures and page initials. Use it as a new proposal document or replace the PDF on an unsigned draft. Use for requests such as "make me a supplier onboarding form" or "add page initials to this generated intake form."
 ---
 
 # Sign365 request forms
@@ -14,8 +14,8 @@ A rendered form is either:
 
 - **one-time**: the user opens the returned form link (`viewUrl`), a Sign365
   Portal page that previews the form, and downloads the PDF there; or
-- **a proposal document**: the form becomes the whole document of a new
-  Sign365 proposal, which the recipient fills in and signs in the Portal.
+- **a proposal document**: the form becomes the whole PDF of a new or unsigned
+  draft proposal. The recipient fills in and signs in the Portal.
   That handoff follows the `sign365-propose` skill.
 
 ## Gather the request
@@ -29,6 +29,7 @@ questions. Never ask again for facts the user already gave.
 | Fields to collect | Infer the usual fields for the form type ("bank details" means account name, BSB, and account number) |
 | Required or optional | Identifying and contact fields required; the rest optional |
 | Who signs: recipient, sender, both, or nobody | Ask; it determines the signature block and whether the form can be used in a proposal |
+| Who initials which pages | Clarify only if the user requests initials and leaves the signer or pages unclear |
 | Legal, consent, privacy, or declaration wording | Ask for it, or leave it out |
 | One-time or for a proposal | Ask only when the request does not make it clear |
 
@@ -115,6 +116,12 @@ writing the specification.
   `twoThirds`, `quarter`, `threeQuarters`); use `table` for repeated rows such
   as references or line items.
 - Add `signatures` only for the signers the user confirmed.
+- If `canAuthorRequestFormInitials` is available, put `pageInitials` on each
+  confirmed `signatures.recipient` or `signatures.sender` block that needs it.
+  Set `pages` to distinct one-based PDF page numbers, or use `{}` when every
+  rendered page should be initialled. Keep the initials fields blank for the
+  signer. Use the Portal Form Designer if the connected server lacks this
+  capability.
 - Use plain text. Characters outside Windows-1252 (for example emoji or CJK)
   are rejected.
 
@@ -128,7 +135,8 @@ writing the specification.
    a new operation.
 4. Check the returned `fields` summary against the request. Report the title,
    page and field counts, required fields, which fields are pre-filled, any
-   sensitive fields, the signature block, and the form link (`viewUrl`) with
+   sensitive fields, the signature block, the actual initials pages per signer,
+   and the form link (`viewUrl`) with
    its expiry converted to the user's timezone. `viewUrl` is the form's only
    link; the user downloads the PDF from that page. When the result has
    `generationCounted: true`, say that the form used one request form
@@ -149,6 +157,11 @@ again without `revises_form_id` does.
 
 ## Use in a proposal
 
+Request-form proposals use the PDF's recipient and optional sender signatures
+and page initials. Use the Portal Form Designer for a form that needs signature
+blocks for several invitees. Preserve the full signer order and initials
+requirements in that handoff.
+
 Hand off to the `sign365-propose` workflow. Call `create_proposal_draft` with
 `request_form_id` and no `document`. Drafting is not metered; the proposal's
 first send uses one proposal generation, like any MCP-generated proposal. The
@@ -163,6 +176,12 @@ The form's signature block must match the proposal:
   true, and then sets `includeName` and `includeDate` to false.
 
 If it does not match, revise the form before creating the proposal.
+
+To apply a revised form to an existing unsigned draft, use the
+`sign365-propose` draft editing workflow with the new `request_form_id` and
+the draft's reviewed revision. Check the returned assignments and give the
+user the updated proposal preview. Ask for separate approval before delivery
+if the previous approval was for the old PDF.
 
 Pre-filled values from the user's facts are allowed; tell the user the
 recipient will see them and can change them. Never complete the recipient's

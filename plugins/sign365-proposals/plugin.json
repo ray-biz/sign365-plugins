@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "sign365-proposals",
-  "version": "0.2.1",
+  "version": "0.3.1",
   "description": "Create and manage Sign365 proposals and fillable request forms from supported LLM clients.",
   "extensions": {
     "com.openai": {

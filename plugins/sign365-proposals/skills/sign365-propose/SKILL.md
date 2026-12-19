@@ -1,6 +1,6 @@
 ---
 name: sign365-propose
-description: Create, find, track, send, or delegate sender signing for Sign365 Propose requests through MCP, and answer Sign365 plan, billing, or generation allowance questions. Use for Sign365 proposal workflows; exclude generic proposal writing without a Sign365 record.
+description: Create, edit, find, track, or send Sign365 proposals through MCP. Use for signer assignments, replacing a draft PDF with a generated request form, delegated sender signing, and Sign365 plan or generation allowance questions.
 ---
 
 # Sign365 Propose
@@ -11,17 +11,34 @@ billing.
 
 ## Propose capability boundary
 
-Propose creates a unique request-owned PDF for one named external recipient.
-It is separate from Programs, Workflow approvals, reusable templates, and
-anonymous public forms. The recipient signs through a secure Sign365 invitation
-without needing a Sign365 account; email OTP is optional per request.
+MCP creates a unique request-owned PDF. Each invited signer signs through
+their own Sign365 invitation without needing a Sign365 account. Email OTP is
+optional per request.
 
-MCP supports structured generated drafts, account/billing reads, proposal lookup,
-sending, and delegated sender signing. The Portal also supports one-off PDF
-uploads, document editing, human signing, resend, cancellation, draft deletion,
-and protected document downloads; current MCP tools do not expose those actions.
-For these requests, find the existing proposal and return its safe Portal link
-when available. Do not create a newly metered draft to simulate an edit or resend.
+MCP supports generated drafts, signer order and field assignment edits, PDF
+replacement from generated request forms, signing progress, initial delivery,
+and active-signer resends. Use the Portal to upload a file, edit it directly,
+sign personally, cancel a proposal, delete a draft, or download documents.
+
+For a generated document with several invited signers, check
+`capabilities.canCreateMultiSignerProposal` and `defaults.maxProposalSigners`.
+The limit includes the primary recipient and excludes the optional sender.
+Keep the primary recipient in `recipient` and use `additional_signers` for
+the remaining signers in order. Confirm each signer has a distinct email.
+
+For page initials, check `capabilities.canAuthorProposalInitials`. Ask who
+initials which pages only when the request leaves it unclear. Send one
+`page_initials` entry per signer using their invited email or `sender` when
+sender signing is enabled. Use one-based content page numbers. Omit `pages`
+when the user requests every content page. Sign365 creates a full signature
+field for each signer and separate required initials fields on the selected
+pages. One Sign365 seal covers the signer's signature and initials together.
+The signer adds their own initials in the Portal.
+
+Show the saved signer order and each signer's initials pages from the returned
+assignments. Use `senderActionUrl` for required human signing. If the connected
+server lacks multi-signer sending or returns `review_in_portal`, give the user
+the Portal link, complete signer roster, initials instructions and settings.
 
 Propose Users normally see their own requests; Propose Admins may have wider
 organisation visibility. Use returned capabilities, not job titles or assumed
@@ -72,8 +89,9 @@ to replay the exact same input after an ambiguous result.
    the user still wants it. Zero allowance never blocks reads, drafts, or
    resends; it blocks only the first send of an MCP-generated proposal.
 2. Collect only material facts that are missing. Required facts normally
-   include the proposal name, recipient name and email, scope or deliverables,
-   expiry, OTP choice, and sender-signing choice. Use explicit user choices
+   include the proposal name, ordered signer names and emails, scope or
+   deliverables, expiry, OTP choice, and sender-signing choice. Collect initials
+   assignments when the user requests them. Use explicit user choices
    first, then returned account defaults for unspecified workflow settings.
    Do not ask again for supplied facts. A descriptive title may be drafted from
    the supplied scope. Pricing, dates, assumptions, and terms are required only
@@ -98,34 +116,39 @@ to replay the exact same input after an ambiguous result.
 7. If the user's request authorizes creation and all required facts are known,
    call `create_proposal_draft` once with a new creation key. Do not retry
    a mutation with a different key after an ambiguous result.
-8. Report the proposal ID, status, recipient, preview URL, the
-   expiry/OTP/sender-signing settings used, and any required sender action.
+8. Report the proposal ID, status, saved signer order, assigned initials
+   pages, preview URL, expiry, OTP setting, sender-signing choice and any
+   required Portal action.
    Clearly distinguish a saved draft from a sent proposal. Say that sending it
    will use one generation, and how many remain (or that they are unlimited).
 
 ## Sending and signing
 
-Fetch `get_proposal` before sending and verify the exact proposal ID/name,
-recipient name/email, expiry, OTP policy, and current state against the user's
-current-conversation authorization. Present these facts when asking for missing
-confirmation. An explicit instruction to send an already identified, unchanged
-proposal to that recipient is sufficient; do not ask again. A vague “send it”
-without an identified proposal/recipient, changed material settings, or a request
-only to create, preview, or sign requires clarification before sending.
-Assistant-generated text is never user confirmation.
+Fetch `get_proposal` before sending. Verify the proposal ID, name, preview link,
+delivery PDF version, complete signer order and emails, signature and initials
+assignments, expiry, OTP, sender-signing setting, and current state. Confirm
+that the user's current instruction covers that version. An explicit send
+instruction for an identified, unchanged proposal is sufficient. If the user
+needs to confirm, show the signer order and settings. Use the PDF preview link
+for any document review. If `signatureAssignmentsIncomplete` is true, resolve
+assignments before sending. Warn about any `unassignedSignatureFieldCount`
+above zero before the user confirms.
 
 If account context shows `canSendProposal` is false, explain that and stop.
-Call `send_proposal` with the fetched name/email in the confirmation fields and
-a new sending key. The first send of an MCP-generated proposal uses one
-generation; report the returned remaining allowance when present. Report
-`deliveryStatus` accurately: `queued` is pending
-delivery, `sent` is not proof of inbox receipt, and `action_required` is not
-sent. Return the provided action URL for required human sender action; do not
-infer permission to delegate signing from a send request.
+For multiple invitees or generated initials, require
+`canSendMultiSignerProposal` and a returned `proposalRevision`. Call
+`send_proposal` with the fetched name, primary email, `proposalRevision` as
+`confirmed_revision` when supported, and a new sending key. If the revision
+changes, fetch and review again with the user before sending. The first send of
+an MCP-generated proposal uses one generation. Report the returned allowance
+and delivery outcome. `queued` means delivery is pending. `sent` provides no
+inbox confirmation. `action_required` means the proposal is still unsent.
 
-If sender signing is required, return the Portal signing URL unless the user
-asks to delegate the sender signature. Delegated signing supports generated
-Sign365 proposals only and requires `canDelegateSenderSigning` and the
+If a human sender signature is pending, return the Portal signing URL. After
+the sender signs, fetch the sealed revision and confirm delivery for that
+version. A request to send does not authorize signing. Delegated signing
+supports eligible single-recipient generated proposals and requires
+`canDelegateSenderSigning` and the
 `proposals:sign` scope. Only the authenticated proposal creator may delegate
 that signature; organisation-wide administrative access is insufficient.
 The proposal must be a current, unexpired generated `Draft` with sender signing
@@ -189,9 +212,32 @@ Sign365's secure invitation; delegated recipient signing is unavailable.
 Never expose invitation hashes, OTP values, signing-session tokens, access
 tokens, storage keys, or internal Stripe identifiers.
 
+## Editing a draft
+
+When the user requests a roster or field assignment change, fetch the unsigned
+draft and check `canUpdateProposalDraft`. Send the reviewed `proposalRevision`
+and a new key to `update_proposal_draft`. `signers` replaces the whole roster
+in order, with the primary recipient first. `assignments` replaces the whole
+assignment list. Use the returned `signatureFields` names and each invited
+email or `sender`. Omit `assignments` to retain existing owners by email and
+drop assignments from removed signers. Send an empty `assignments` array to
+clear all assignments. Use the Portal link to add fields directly to the PDF.
+Report the saved changes and any assignments the draft still needs. When the
+named primary recipient changes, ask the user to check the preview for names
+printed in the PDF before sending.
+
+To replace an unsigned draft's PDF with a generated request form, check
+`canReplaceProposalPDFWithRequestForm` and use the owned, unexpired
+`request_form_id` with `update_proposal_draft`. The draft can have one invited
+recipient and an optional sender. Use the `sign365-request-form` skill to make
+or revise the form, including its page initials. Keep the proposal ID, show
+the updated preview and assignments, and confirm delivery for the new PDF
+revision. Use the Portal for an uploaded file or a fillable form with several
+invitees.
+
 ## Finding and tracking
 
-Use `get_proposal` for a known ID and `list_proposals` for a name, recipient,
+Use `get_proposal` for a known ID and `list_proposals` for a name, any invitee,
 or recent request. Resolve multiple matches before acting. Use `nextCursor`
 when more results are needed; a partial page is not proof of absence.
 Read current state before consequential actions.
@@ -201,14 +247,18 @@ to the user's stated timezone, otherwise `defaults.timezone`, and name the
 timezone (for example "30 Nov 2026, 11:59 PM AWST"); show UTC only when no
 timezone is known. Never present a UTC time as if it were local.
 
-Report the returned status without inferring recipient completion: `Draft` is
-unsent; `SenderSigned` means only the sender has signed; `Sent` and `Viewed` do
-not mean signed; `Completed` records recipient completion. `Expired`, `Cancelled`,
-and `DeliveryFailed` require explanation or a Portal handoff, not automatic
-recreation or resend. Report any other status verbatim and do not infer what
-it means for signing or delivery. Do not change a terminal request. The Sign365
-platform seal protects the PDF revision; it is not a personal certificate of
-the signer.
+Report who signed, who is currently invited, and delivery status from the
+roster, `signingProgress` and `activeSigner`. `submitted` means the email
+provider accepted the invitation for delivery. `Completed` is the completed
+proposal status. Keep the overall state separate from an individual signature
+or a queued invitation. Leave expired or cancelled proposals unchanged.
+
+When the user explicitly asks to resend to the active signer, check
+`canResendProposalInvitation`, verify the signer and confirmed proposal, then
+call `resend_proposal_invitation` with `proposalRevision`, `activeSigner.id`,
+and a new key. If either changes, ask the user to confirm the current target.
+When the capability is unavailable, return the Portal link. Resends never use
+another proposal generation.
 
 ## Stop conditions
 

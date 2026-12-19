@@ -14,8 +14,13 @@ used/limit/remaining, and a safe billing URL. Workflow defaults are `expiryDays`
 `maxExpiryDays`, `otpRequired`, `senderSignatureRequired`, and optional
 `timezone` (IANA name used to resolve date-only or relative expiry when the
 user has not stated a timezone). Capability fields
-are `canCreateProposal`, `canListOrganisationProposals`, `canSendProposal`, and
-`canDelegateSenderSigning`. Allowance `used` counts MCP-generated proposals
+include `canCreateProposal`, `canListOrganisationProposals`, `canSendProposal`,
+and `canDelegateSenderSigning`. `canCreateMultiSignerProposal` and
+`canAuthorProposalInitials` indicate authoring support for generated documents.
+`canSendMultiSignerProposal`, `canUpdateProposalDraft`, and
+`canResendProposalInvitation` indicate the respective workflow capabilities.
+`defaults.maxProposalSigners` is the invited signer limit, including the
+primary recipient. Allowance `used` counts MCP-generated proposals
 that have been sent (through MCP or the Portal), not drafts. `limit` and
 `remaining` are both null for an unbounded allowance; do not display it as
 zero. `billing.requestFormAllowance`, when present, has the same shape but
@@ -44,8 +49,14 @@ required, and `signatures.sender` must be present exactly when
 `sender_signature_required` is true, with `includeName` and `includeDate`
 false. A mismatch returns `validation_failed` with JSON-pointer `problems`;
 revise the form (render with `revises_form_id`, which does not use a request
-form generation) rather than changing the user's sender-signing choice. Form-based proposals report `source="generated"` and
-support delegated sender signing.
+form generation) rather than changing the user's sender-signing choice. For
+forms with initials, send a reviewed revision and use the Portal for a required
+sender signature. Eligible forms without initials support delegated signing.
+
+Generated documents can include ordered `additional_signers` and
+`page_initials` when capabilities allow them. The result includes the saved
+roster and assignments, `proposalRevision`, and `nextAction` of `preview` or
+`sender_signature_required`. Older Backends can return `review_in_portal`.
 
 Expected safe result fields include:
 
@@ -57,10 +68,14 @@ Expected safe result fields include:
 
 ### `get_proposal`
 
-Read-only. Retrieve a safe summary and current state for a known proposal,
-not document content or full audit history. Do not claim to have reviewed the
-PDF from this summary alone. It must not return invitation secrets, OTPs,
-signing-session tokens, or private storage locations.
+Read-only. Retrieves the ordered `signers`, `signingProgress` and, while a
+signer can act, `activeSigner` with invitation status. `submitted` means the
+provider accepted the email. Draft review includes `signatureFields`,
+`signatureAssignments`, and `unassignedSignatureFieldCount`. A nonzero count
+requires a warning before send. `signatureAssignmentsIncomplete` means required
+assignments are missing. `automaticSignatureAssignmentsOnSend` means the
+Backend will assign the fields to the sole invitee. If the user needs to inspect
+the PDF, share the Portal preview. The summary contains no invitation secrets.
 
 Optional eligibility fields: `source` (`generated` or `uploaded`) and
 `createdByCurrentUser`. Delegated signing requires `source="generated"` and
@@ -70,8 +85,9 @@ rely on the Backend's response: `forbidden` for a non-creator and
 
 ### `list_proposals`
 
-Read-only. Find recent or matching proposals in the authenticated user's
-permitted scope. Do not imply organisation-wide visibility unless the account
+Read-only. Find recent proposals or search by proposal name or any invited
+signer's name or email in the authenticated user's permitted scope. Items include
+compact signing progress. Do not imply organisation-wide visibility unless the account
 capability confirms it. Optional inputs are `query`, `status`, `cursor`, and `limit`
 (1–50, default 20); results contain `items` and nullable `nextCursor`.
 
@@ -80,9 +96,10 @@ capability confirms it. Optional inputs are `query`, `status`, `cursor`, and `li
 Consequential write. Call only after current-conversation confirmation of the
 exact proposal and recipient, including an existing unambiguous instruction
 for the unchanged proposal. Fetch current state first. Inputs are `proposal_id`,
-`confirmed_proposal_name`, `confirmed_recipient_email`, and `idempotency_key`.
-Use the current returned name/email exactly. It freezes an eligible proposal
-and triggers the existing Sign365 invitation/outbox flow. If required sender
+`confirmed_proposal_name`, `confirmed_recipient_email`, `confirmed_revision`,
+and `idempotency_key`. Pass `proposalRevision` as the confirmed revision when
+available. It is required for multiple invitees or generated initials. Send
+freezes the proposal and queues the first invitation. If required sender
 signing is still outstanding, expect
 `action_required` with `actionUrl` and hand control to the Portal unless a
 separately authorized delegated-signing workflow is requested. Return fields
@@ -92,7 +109,35 @@ MCP-generated proposal consumes one generation; a replay with the same key, an
 `action_required` handoff, and a Portal resend do not. With no generations
 left it returns `generation_limit_reached` and leaves the draft unsent; the
 Portal send is blocked the same way. Sending is separate from signing and
-recipient completion. This tool is not the Portal resend command.
+recipient completion.
+
+### `update_proposal_draft`
+
+Requires `canUpdateProposalDraft` and `proposals:create`. For an unsigned draft,
+send `proposal_id`, `confirmed_revision`, `idempotency_key` and at least one of
+`signers`, `assignments`, or `request_form_id`. Provide the whole ordered roster when changing
+signers, using `{name, email}` with the primary recipient first. Provide the
+whole assignment list when changing `assignments`, using `{field_name, signer}`.
+`signer` accepts an invited email or `sender`. An empty list clears assignments.
+Omit `assignments` to preserve existing assignments by invited email and release
+those of removed signers. Use names from `signatureFields`.
+
+When `canReplaceProposalPDFWithRequestForm` is available, `request_form_id`
+copies an owned, unexpired generated form to the same unsigned proposal. The
+form supports one invitee and must match any required sender signature.
+Without explicit `assignments`, matching field names keep their owners and
+new signature and initials fields receive the form's sender or recipient role.
+The copy remains on the proposal when the form link expires. Review the new
+revision before sending it.
+
+### `resend_proposal_invitation`
+
+Requires `canResendProposalInvitation` and `proposals:send`. After the user
+confirms the active signer, send `proposal_id`, `confirmed_revision`,
+`confirmed_signer_id` (from `activeSigner.id`), and `idempotency_key`. It queues
+a replacement invitation for that signer, applies existing resend limits, and
+consumes no generation. A stale review or a different active signer requires
+fresh confirmation. Use a Portal link for older Backends.
 
 ### `get_billing_status`
 
@@ -159,12 +204,14 @@ Handle stable error codes instead of matching prose:
 | `generation_limit_reached` | From `send_proposal`: stop; no generations remain on the current plan and the draft stays unsent. Show the returned upgrade URL; do not suggest sending from the Portal. |
 | `idempotency_conflict` | The key was already used with different details. Stop; never retry changed data under that key. If the change is intended, it is a new operation with a new key and fresh authorization. |
 | `state_conflict` | Fetch the proposal and explain its current state. |
+| `multi_signer_portal_required` | Open the returned Portal link to review the signer roster and send from the Portal. |
+| `proposal_portal_review_required` | Open the returned Portal link to review the signature and initials assignments and send from the Portal. |
 | `confirmation_mismatch` | Fetch current facts and obtain authorization for changed material facts before retrying. |
 | `proposal_not_found` | Explain that the proposal is unavailable in the permitted scope; do not broaden access. |
 | `request_form_not_found` | The `request_form_id` is not available to this user; do not guess another ID. |
 | `request_form_expired` | The form's retention period ended; render the specification again and use the new ID. A render that is not a revision uses a request form generation. |
 | `form_generation_limit_reached` | From `render_request_form`: no request form generations remain, so no new form was created. Do not retry. Show the returned upgrade URL; an existing form can still be revised or used in a proposal. |
-| `rate_limited`, `backend_http_429` | Too many drafts or forms in the last hour. Respect the returned retry guidance; do not create a new idempotency key. |
+| `rate_limited`, `backend_http_429` | Respect the returned draft, form, or resend limit and retry guidance. |
 | `internal_error`, `backend_timeout`, `backend_unavailable`, `backend_invalid_response`, `upstream_unavailable`, `backend_http_5xx` | Outcome unknown. Fetch current state or replay the exact input with the same key; never use a new key. |
 
 `action_required` is not an error code. It arrives as `deliveryStatus` in an

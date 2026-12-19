@@ -31,6 +31,16 @@ characters; ask for an approved shorter display name if necessary rather than
 silently truncating an identity. Keep `preparedFor` consistent with the recipient;
 use account identity for `preparedBy` only when relevant.
 
+For generated proposals, optionally add `additional_signers` with `name`
+and `email` for each invitee after the primary recipient, in order. Use
+`page_initials` for one entry per signer who must initial. Each entry has a
+`signer` (an invited email or `"sender"`) and optional `pages`. Pages are
+one-based content page numbers. Omit `pages` for every content page.
+For example, `"page_initials": [{"signer":"alex@example.com","pages":[1,2]}]`
+requests Alex's initials on pages 1 and 2. The renderer adds the full
+signature fields on separate pages. Sender initials require
+`sender_signature_required: true`. These inputs apply to `document` drafts.
+
 `expires_at` is a future RFC 3339 timestamp with an explicit offset (or `Z`).
 Resolve dates and relative deadlines in the user's stated timezone, otherwise
 in `defaults.timezone`; if neither is known, ask. A date-only expiry means
