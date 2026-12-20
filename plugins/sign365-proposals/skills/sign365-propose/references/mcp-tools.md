@@ -19,8 +19,12 @@ and `canDelegateSenderSigning`. `canCreateMultiSignerProposal` and
 `canAuthorProposalInitials` indicate authoring support for generated documents.
 `canSendMultiSignerProposal`, `canUpdateProposalDraft`, and
 `canResendProposalInvitation` indicate the respective workflow capabilities.
-`defaults.maxProposalSigners` is the invited signer limit, including the
-primary recipient. Allowance `used` counts MCP-generated proposals
+`defaults.maxProposalSigners` is the invited signer limit: the primary
+recipient (always required) plus `additional_signers`. The sender is not an
+invited signer and does not count toward it, so a limit of 4 allows 4 invited
+signers and, when sender signing is on, the sender's signature as well.
+`defaults.senderSignatureRequired` is normally false, matching the Portal,
+where sender signing starts off. Allowance `used` counts MCP-generated proposals
 that have been sent (through MCP or the Portal), not drafts. `limit` and
 `remaining` are both null for an unbounded allowance; do not display it as
 zero. `billing.requestFormAllowance`, when present, has the same shape but

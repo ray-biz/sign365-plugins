@@ -24,9 +24,19 @@ a draft, or download documents, including each signer's signed copy.
 
 For a generated document with several invited signers, check
 `capabilities.canCreateMultiSignerProposal` and `defaults.maxProposalSigners`.
-The limit includes the primary recipient and excludes the optional sender.
+That limit counts invited signers only: the primary recipient, who is always
+required, plus `additional_signers`. The sender is never an invited signer
+and is not counted. With a limit of 4, a proposal can invite up to 4 signers,
+and the sender can also sign when sender signing is on. Never describe the
+limit as signers "in total" and never add the sender to the invited roster.
 Keep the primary recipient in `recipient` and use `additional_signers` for
 the remaining signers in order. Confirm each signer has a distinct email.
+
+Sender signing is off by default, as in the Portal. Turn it on only when the
+user says they will sign the proposal before it is sent, or when
+`defaults.senderSignatureRequired` is true and the user has not said
+otherwise. Do not ask about it as a missing fact; state the setting in the
+draft report so the user can change it.
 
 For page initials, check `capabilities.canAuthorProposalInitials`. Ask who
 initials which pages only when the request leaves it unclear. Send one
@@ -92,7 +102,8 @@ to replay the exact same input after an ambiguous result.
    resends; it blocks only the first send of an MCP-generated proposal.
 2. Collect only material facts that are missing. Required facts normally
    include the proposal name, ordered signer names and emails, scope or
-   deliverables, expiry, OTP choice, and sender-signing choice. Collect initials
+   deliverables, expiry, and OTP choice. Sender signing follows the rule
+   above and is not asked for. Collect initials
    assignments when the user requests them. Use explicit user choices
    first, then returned account defaults for unspecified workflow settings.
    Do not ask again for supplied facts. A descriptive title may be drafted from
@@ -119,7 +130,7 @@ to replay the exact same input after an ambiguous result.
    call `create_proposal_draft` once with a new creation key. Do not retry
    a mutation with a different key after an ambiguous result.
 8. Report the proposal ID, status, saved signer order, assigned initials
-   pages, preview URL, expiry, OTP setting, sender-signing choice and any
+   pages, preview URL, expiry, OTP setting, sender-signing setting and any
    required Portal action.
    Clearly distinguish a saved draft from a sent proposal. Say that sending it
    will use one generation, and how many remain (or that they are unlimited).
