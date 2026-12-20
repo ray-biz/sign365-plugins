@@ -18,7 +18,9 @@ optional per request.
 MCP supports generated drafts, signer order and field assignment edits, PDF
 replacement from generated request forms, signing progress, initial delivery,
 and active-signer resends. Use the Portal to upload a file, edit it directly,
-sign personally, cancel a proposal, delete a draft, or download documents.
+start from an organisation form template, sign personally, change sender
+signing on a draft, extend a sent proposal's expiry, cancel a proposal, delete
+a draft, or download documents, including each signer's signed copy.
 
 For a generated document with several invited signers, check
 `capabilities.canCreateMultiSignerProposal` and `defaults.maxProposalSigners`.
@@ -221,7 +223,17 @@ in order, with the primary recipient first. `assignments` replaces the whole
 assignment list. Use the returned `signatureFields` names and each invited
 email or `sender`. Omit `assignments` to retain existing owners by email and
 drop assignments from removed signers. Send an empty `assignments` array to
-clear all assignments. Use the Portal link to add fields directly to the PDF.
+clear all assignments. Page initials never count as a signer's signature:
+every invited signer, and the sender when sender signing is on, needs at least
+one signature field that is not a page-initials field. Sign365 treats a field
+as page initials when its label or name says "initials", "page initial" or
+"initial here". Assign each signer a real signature field as well as any
+initials fields for their pages. If the PDF has too few signature fields for
+the roster, use the Portal link to add fields directly to the PDF.
+`update_proposal_draft` cannot turn sender signing on or off. When the user
+wants that changed on an unsigned draft, give them the Portal link: the
+Portal can change it while the proposal is a draft. Do not create a
+replacement draft for this unless the user asks for one.
 Report the saved changes and any assignments the draft still needs. When the
 named primary recipient changes, ask the user to check the preview for names
 printed in the PDF before sending.
@@ -252,6 +264,15 @@ roster, `signingProgress` and `activeSigner`. `submitted` means the email
 provider accepted the invitation for delivery. `Completed` is the completed
 proposal status. Keep the overall state separate from an individual signature
 or a queued invitation. Leave expired or cancelled proposals unchanged.
+
+When the user wants more time on a sent proposal that is still awaiting
+signatures, MCP cannot extend it: give the Portal link and say the new expiry
+can be at most `defaults.maxExpiryDays` days away. An expired proposal cannot
+be extended; it needs a new proposal. Sign365 emails the sender a reminder
+before a sent proposal expires (by default 3 days before), and if it expires,
+emails the sender, the signer whose turn it was, and anyone who had already
+signed. Mention this when the user asks about deadlines or follow-ups; do not
+promise a specific reminder date.
 
 When the user explicitly asks to resend to the active signer, check
 `canResendProposalInvitation`, verify the signer and confirmed proposal, then

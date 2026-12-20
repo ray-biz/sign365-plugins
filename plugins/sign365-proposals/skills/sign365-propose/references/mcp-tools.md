@@ -122,6 +122,18 @@ whole assignment list when changing `assignments`, using `{field_name, signer}`.
 Omit `assignments` to preserve existing assignments by invited email and release
 those of removed signers. Use names from `signatureFields`.
 
+Page-initials fields (label or name containing "initials", "page initial" or
+"initial here") never count as a signer's signature and do not count toward
+the PDF's signer capacity. Each invited signer, and the sender when sender
+signing is required, must own at least one other signature field. Otherwise
+the Backend returns `validation_failed` ("Assign at least one signature field
+to every invited signer", "...to the sender", or "The PDF needs at least N
+fillable signature fields"). Fix the assignments, or use the Portal to add
+fields when the PDF has too few.
+
+The tool cannot change `senderSignatureRequired`. The Portal can change it
+while the proposal is an unsigned draft.
+
 When `canReplaceProposalPDFWithRequestForm` is available, `request_form_id`
 copies an owned, unexpired generated form to the same unsigned proposal. The
 form supports one invitee and must match any required sender signature.
@@ -190,6 +202,23 @@ authorization without signing or sending. Returns the authorization with
 The source describes how consent reached the Backend; chat consent is
 reported by the authenticated agent and is not independently verified. Never
 record consent the user did not give.
+
+## Portal-only actions
+
+No MCP tool exists for these; return the Portal link:
+
+- extend the expiry of a sent proposal that is still awaiting signatures (at
+  most `defaults.maxExpiryDays` from now; an expired proposal cannot be
+  extended);
+- turn sender signing on or off on an unsigned draft;
+- start a proposal from an organisation form template, or upload a PDF;
+- add fields to the PDF, sign personally, cancel, or delete a draft;
+- download the source, final or closure documents, or each signer's signed
+  copy.
+
+The Backend emails the sender a reminder before a sent proposal expires
+(default 3 days before; configurable). On expiry it emails the sender, the
+signer whose turn it was, and signers who had already signed.
 
 ## Structured errors
 
