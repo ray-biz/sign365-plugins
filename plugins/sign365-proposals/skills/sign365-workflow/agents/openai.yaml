@@ -1,0 +1,12 @@
+interface:
+  display_name: "Sign365 Workflow"
+  short_description: "Draft and track Sign365 approval requests"
+  default_prompt: "Use $sign365-workflow to prepare a Workflow approval request."
+
+dependencies:
+  tools:
+    - type: "mcp"
+      value: "sign365-proposals"
+      description: "Authenticated Sign365 Workflow operations"
+      transport: "streamable_http"
+      url: "https://mcp.sign365.com.au/mcp"

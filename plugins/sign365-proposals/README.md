@@ -53,7 +53,7 @@ When you first use it, sign in with your Sign365 account.
 
 ## Requirements
 
-- A Sign365 account with access to Sign365 Propose. What you can see and do
+- A Sign365 account with access to the module you use. What you can see and do
   follows your role in your workspace.
 - Sign in with your Sign365 account when your assistant asks you to connect.
 
@@ -63,6 +63,13 @@ When you first use it, sign in with your Sign365 account.
 | --- | --- |
 | `sign365-propose` | Proposals: draft, find, send, sender signing, plan and allowance questions |
 | `sign365-request-form` | Fillable PDF request forms: create, revise, or use one in a proposal |
+| `sign365-workflow` | Workflow requests and reusable approval definitions and templates |
+
+Use `$sign365-workflow` to browse active approval definitions and PDF templates,
+save and track a request draft, or prepare a reusable definition and template.
+Complete and submit requests in the Sign365 Portal. The first successful
+submission of an MCP-created request uses one Workflow generation. Check the
+workspace allowance with `get_workflow_context`.
 
 ## Privacy, terms, and support
 
