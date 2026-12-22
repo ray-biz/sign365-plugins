@@ -8,7 +8,7 @@
     {
       "name": "sign365-proposals",
       "source": "./plugins/sign365-proposals",
-      "description": "Create Sign365 proposals and fillable request forms, and draft and track Workflow requests."
+      "description": "Create Sign365 proposals and fillable request forms, and submit, track and approve Workflow requests."
     }
   ]
 }

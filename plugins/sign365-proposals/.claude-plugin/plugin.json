@@ -1,7 +1,7 @@
 {
   "name": "sign365-proposals",
   "version": "0.4.0",
-  "description": "Create Sign365 proposals and fillable request forms, and draft and track Workflow requests in Claude.",
+  "description": "Create Sign365 proposals and fillable request forms, and submit, track and approve Workflow requests in Claude.",
   "author": {
     "name": "Sign365"
   },

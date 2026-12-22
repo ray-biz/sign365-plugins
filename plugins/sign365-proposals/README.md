@@ -66,11 +66,17 @@ When you first use it, sign in with your Sign365 account.
 | `sign365-workflow` | Workflow requests and reusable approval definitions and templates |
 
 Use `$sign365-workflow` to browse approval definitions, preview saved PDF
-templates in chat, and save and track request drafts. Workflow admins can also
-save, activate and deactivate approval definitions, copy a rendered request form
-into a template, activate or deactivate templates, and delete templates that no
-request uses. Edit or archive definitions in the Sign365 Portal.
-Complete and submit requests in the Sign365 Portal. The first successful
+templates in chat, save and track request drafts, fill in a request’s PDF form
+fields, and submit it once you confirm the PDF and approvers. You can also cancel a request
+that is in approval or returned, and review and decide approvals assigned to you.
+In a personal workspace you can delete drafts, resend guest invitations and
+archive definitions. Workflow admins can also save, edit, activate and deactivate
+approval definitions, copy a rendered request form or a Sign365 Forms template
+into a Workflow template, activate, deactivate and delete templates, inspect
+the organisation’s requests, and manage who can use Workflow. Claude asks you to
+confirm each decision, deletion and access change.
+Add signatures and initials, upload PDFs and use the visual designers in the
+Sign365 Portal. The first successful
 submission of an MCP-created request uses one Workflow generation. Check the
 workspace allowance with `get_workflow_context`.
 
