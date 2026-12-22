@@ -69,7 +69,7 @@ Every object is closed: unknown properties are rejected.
 | `text` | `name`, `label`, `required`, `helpText`, `width`, `maxLength` (1–500), `value` | string, within `maxLength` |
 | `multiline` | `name`, `label`, `required`, `helpText`, `width`, `lines` (2–12), `maxLength` (1–4000), `value` | string, within `maxLength` |
 | `email`, `phone`, `date` | `name`, `label`, `required`, `helpText`, `width`, `value` | an email address, a phone number, or a date in the form's `dateFormat` |
-| `number` | `name`, `label`, `required`, `helpText`, `width`, `unit`, `value` | a number as a string, such as `"42"` or `"-3.5"` |
+| `number` | `name`, `label`, `required`, `helpText`, `width`, `unit`, `value` | a number as a string, such as `"42"` or `"-3.5"`. The `unit` prints in brackets after the label, so use label `Leave taken` with unit `days`, not `Total days` |
 | `checkbox` | `name`, `label`, `required`, `helpText`, `width`, `value` | `true` to tick it |
 | `radio`, `dropdown` | `name`, `label`, `required`, `helpText`, `width`, `options`, `value` | one of `options` |
 | `checkboxes` | `name`, `label`, `required`, `helpText`, `width`, `options`, `value` | a list of `options` to tick |

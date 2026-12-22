@@ -235,7 +235,7 @@ Handle stable error codes instead of matching prose:
 | `validation_failed` | From create: ask only for the rejected or missing fields. From a signing tool: the proposal is ineligible (for example not generated through MCP); explain and hand off to the Portal. |
 | `render_failed` | The generated PDF failed document validation. Revise the document content; do not replay it unchanged. |
 | `generation_limit_reached` | From `send_proposal`: stop; no generations remain on the current plan and the draft stays unsent. Show the returned upgrade URL; do not suggest sending from the Portal. |
-| `idempotency_conflict` | The key was already used with different details. Stop; never retry changed data under that key. If the change is intended, it is a new operation with a new key and fresh authorization. |
+| `idempotency_conflict` | The key was already used, possibly in an earlier chat, with different details or for a draft deleted since. Stop; never retry under that key. A draft that is not in the existing proposals can be created with a new random key. A changed send is a new operation with a new key and fresh authorization. |
 | `state_conflict` | Fetch the proposal and explain its current state. |
 | `multi_signer_portal_required` | Open the returned Portal link to review the signer roster and send from the Portal. |
 | `proposal_portal_review_required` | Open the returned Portal link to review the signature and initials assignments and send from the Portal. |
